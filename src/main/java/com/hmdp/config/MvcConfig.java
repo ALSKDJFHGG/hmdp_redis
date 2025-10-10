@@ -1,6 +1,7 @@
 package com.hmdp.config;
 
-import com.hmdp.utils.UserInterception;
+import com.hmdp.utils.LoginInterception;
+import com.hmdp.utils.RefreshTokenInterception;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.web.servlet.config.annotation.InterceptorRegistry;
@@ -16,11 +17,16 @@ public class MvcConfig implements WebMvcConfigurer {
 
     @Override
     public void addInterceptors(InterceptorRegistry registry) {
-        registry.addInterceptor(new UserInterception(stringRedisTemplate))
+        registry.addInterceptor(new LoginInterception())
                 .excludePathPatterns(
                         "/user/code",
                         "/user/login",
                         "/blog/**"
-                );
+                )
+                .order(1);
+        registry.addInterceptor(new RefreshTokenInterception(stringRedisTemplate))
+                .addPathPatterns("/**")
+                .order(0);
     }
+
 }
