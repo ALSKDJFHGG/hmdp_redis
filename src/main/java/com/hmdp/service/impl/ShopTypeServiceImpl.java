@@ -16,8 +16,7 @@ import javax.annotation.Resource;
 import java.util.List;
 import java.util.concurrent.TimeUnit;
 
-import static com.hmdp.utils.RedisConstants.CACHE_LIST_KEY;
-import static com.hmdp.utils.RedisConstants.CACHE_SHOP_TTL;
+import static com.hmdp.utils.RedisConstants.*;
 
 /**
  * <p>
@@ -45,8 +44,8 @@ public class ShopTypeServiceImpl extends ServiceImpl<ShopTypeMapper, ShopType> i
         if (list == null) {
             return Result.fail("店铺类型不存在");
         }
-        stringRedisTemplate.opsForValue().set(CACHE_LIST_KEY, JSONUtil.toJsonStr(list));
-        stringRedisTemplate.expire(CACHE_LIST_KEY, CACHE_SHOP_TTL, TimeUnit.MINUTES);
+        stringRedisTemplate.opsForValue().set(CACHE_LIST_KEY, JSONUtil.toJsonStr(list), CACHE_SHOP_TTL, TimeUnit.MINUTES);
+
         return Result.ok(list);
     }
 }
