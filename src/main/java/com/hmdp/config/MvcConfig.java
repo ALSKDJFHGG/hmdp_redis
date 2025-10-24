@@ -22,6 +22,7 @@ public class MvcConfig implements WebMvcConfigurer {
                         "/user/code",
                         "/user/login",
                         "/blog/**"
+//                        "/voucher/**"
                 )
                 .order(1);
         registry.addInterceptor(new RefreshTokenInterception(stringRedisTemplate))
