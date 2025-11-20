@@ -57,7 +57,7 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements IU
 
         log.debug("发送验证码: {}", code);
 
-        return Result.ok();
+        return Result.ok(code);
     }
 
 
