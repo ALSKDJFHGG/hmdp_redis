@@ -11,11 +11,13 @@ import com.hmdp.entity.User;
 import com.hmdp.mapper.UserMapper;
 import com.hmdp.service.IUserService;
 import com.hmdp.utils.RegexUtils;
+import com.hmdp.utils.UserHolder;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.stereotype.Service;
 
 import javax.annotation.Resource;
+import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpSession;
 
 import java.util.HashMap;
@@ -98,6 +100,22 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements IU
         stringRedisTemplate.expire(userToken, LOGIN_USER_TTL, TimeUnit.MINUTES);
         return Result.ok(token);
 
+    }
+
+    @Override
+    public Result logout(HttpServletRequest request) {
+        // 从 HttpServletRequest 获取自定义请求头
+        String authorization = request.getHeader("authorization");
+        // 拼接哈希 key, 如果在 redis 中存在主动删除
+        String tokenKey = LOGIN_USER_KEY + authorization;
+        Boolean hasKey = stringRedisTemplate.hasKey(tokenKey);
+        if (hasKey) {
+            stringRedisTemplate.delete(tokenKey);
+        }
+        // 从当前用户会话删除线程
+        UserHolder.removeUser();
+
+        return Result.ok("登出成功");
     }
 
     private User createUserWithPhone(String phone) {

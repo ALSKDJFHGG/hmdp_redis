@@ -4,12 +4,12 @@ spring:
   application:
     name: hmdp
   datasource:
-    driver-class-name: com.mysql.cj.jdbc.Driver
-    url: jdbc:mysql://mysql-project-a91c.d.aivencloud.com:21224/hmdp?useSSL=false&serverTimezone=UTC
-    username: avnadmin
-    password: AVNS_YZ87BEYlZeqbEsCSGtC
+    driver-class-name: org.postgresql.Driver
+    url: jdbc:postgresql://${AIVEN_URL}/test?currentSchema=hmdp&sslmode=require
+    username: ${AIVEN_USERNAME}
+    password: ${AIVEN_PASSWORD}
   redis:
-    host: localhost
+    host: 172.22.38.230
     port: 6379
     password: redis
     lettuce:
