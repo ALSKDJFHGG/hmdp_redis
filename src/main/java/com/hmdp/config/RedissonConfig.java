@@ -13,16 +13,16 @@ public class RedissonConfig {
     @Value("${spring.redis.host}")
     private String redisHost;
     @Value("${spring.redis.port}")
-    private String redisPort;
+    private Integer redisPort;
     @Value("${spring.redis.password}")
     private String redisPassword;
 
-    private String redisAddress = "redis://" + redisHost + ":" + redisPort;
 
     @Bean
     public RedissonClient redissonClient() {
         Config config = new Config();
-        config.useSingleServer().setAddress(redisAddress).setPassword(redisPassword);
+        String redisAddress = "redis://" + redisHost + ":" + redisPort;
+        config.setPassword(redisPassword).useSingleServer().setAddress(redisAddress);
         return Redisson.create(config);
     }
 }
