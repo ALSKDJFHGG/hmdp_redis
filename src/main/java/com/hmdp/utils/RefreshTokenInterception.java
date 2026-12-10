@@ -22,7 +22,7 @@ public class RefreshTokenInterception implements HandlerInterceptor {
     @Override
     public boolean preHandle(HttpServletRequest request, HttpServletResponse response, Object handler) throws Exception {
         String token = request.getHeader("Authorization");
-        log.debug("fuck_token: {}", token);
+
         if (token == null) {
             return true;
         }
@@ -35,7 +35,7 @@ public class RefreshTokenInterception implements HandlerInterceptor {
             return false;
         }
         UserDTO userDTO = BeanUtil.fillBeanWithMap(userMap, new UserDTO(), false);
-        log.debug("fuck_user: {}", userDTO);
+
         UserHolder.saveUser(userDTO);
 
         stringRedisTemplate.expire(key, LOGIN_USER_TTL, TimeUnit.SECONDS);

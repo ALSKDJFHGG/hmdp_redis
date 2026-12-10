@@ -21,8 +21,9 @@ public class MvcConfig implements WebMvcConfigurer {
                 .excludePathPatterns(
                         "/user/code",
                         "/user/login",
-                        "/blog/**"
-//                        "/voucher/**"
+                        "/blog/**",
+                        "/shop/**",
+                        "/voucher/**"
                 )
                 .order(1);
         registry.addInterceptor(new RefreshTokenInterception(stringRedisTemplate))
