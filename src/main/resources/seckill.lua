@@ -2,6 +2,8 @@
 local voucherId = ARGV[1]
 -- 用户ID
 local userId = ARGV[2]
+-- 订单ID
+local orderId = ARGV[3]
 
 -- 库存key
 local stockKey = 'seckill:stock:' .. voucherId
@@ -24,6 +26,7 @@ end
 redis.call('incrby', stockKey, -1)
 -- 标记该用户已抢到
 redis.call('sadd', orderKey, userId)
-
+-- 添加订单到消息队列
+redis.call('xadd', 'stream.orders', '*', 'userId', userId, 'voucherId', voucherId, 'id', orderId)
 -- 成功
 return 0
