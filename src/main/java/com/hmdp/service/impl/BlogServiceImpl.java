@@ -1,28 +1,30 @@
 package com.hmdp.service.impl;
 
 import cn.hutool.core.bean.BeanUtil;
+import cn.hutool.core.util.BooleanUtil;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.hmdp.dto.Result;
 import com.hmdp.dto.UserDTO;
 import com.hmdp.entity.Blog;
+import com.hmdp.entity.Follow;
 import com.hmdp.entity.User;
 import com.hmdp.mapper.BlogMapper;
 import com.hmdp.service.IBlogService;
+import com.hmdp.service.IFollowService;
 import com.hmdp.service.IUserService;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.hmdp.utils.SystemConstants;
 import com.hmdp.utils.UserHolder;
 import org.springframework.data.redis.core.StringRedisTemplate;
+import org.springframework.data.redis.core.ZSetOperations;
 import org.springframework.stereotype.Service;
 
 import javax.annotation.Resource;
-import java.util.Collections;
-import java.util.List;
-import java.util.Objects;
-import java.util.Set;
+import java.util.*;
 import java.util.stream.Collectors;
 
 import static com.hmdp.utils.RedisConstants.BLOG_LIKED_KEY;
+import static com.hmdp.utils.RedisConstants.FEED_KEY;
 
 /**
  * <p>
@@ -37,6 +39,9 @@ public class BlogServiceImpl extends ServiceImpl<BlogMapper, Blog> implements IB
 
     @Resource
     private IUserService userService;
+
+    @Resource
+    private IFollowService followService;
 
     @Resource
     private StringRedisTemplate stringRedisTemplate;
@@ -57,6 +62,7 @@ public class BlogServiceImpl extends ServiceImpl<BlogMapper, Blog> implements IB
 
     @Override
     public Result queryHotBlog(Integer current) {
+        long begin = System.currentTimeMillis();
         // 根据用户查询
         Page<Blog> page = query()
                 .orderByDesc("liked")
@@ -68,6 +74,9 @@ public class BlogServiceImpl extends ServiceImpl<BlogMapper, Blog> implements IB
             queryBlogUser(blog);
             isBlogLiked(blog);
         });
+        long end = System.currentTimeMillis();
+        long time = end - begin;
+        log.debug(time + "ms");
         return Result.ok(records);
     }
 
@@ -106,6 +115,68 @@ public class BlogServiceImpl extends ServiceImpl<BlogMapper, Blog> implements IB
                 .map(user -> BeanUtil.copyProperties(user, UserDTO.class))
                 .collect(Collectors.toList());
         return Result.ok(userDTOS);
+    }
+
+    @Override
+    public Result saveBlog(Blog blog) {
+        // 获取登录用户
+        UserDTO user = UserHolder.getUser();
+
+        // 保存探店博文
+        blog.setUserId(user.getId());
+        boolean isSave = save(blog);
+        if (BooleanUtil.isFalse(isSave)) {
+            return Result.fail("新增笔记失败!");
+        }
+
+        List<Follow> followUserId = followService.query().eq("follow_user_id", blog.getUserId()).list();
+
+        String key;
+        for (Follow follow : followUserId) {
+            key = FEED_KEY + follow.getUserId().toString();
+            stringRedisTemplate.opsForZSet().add(key, blog.getId().toString(), System.currentTimeMillis());
+        }
+
+        // 返回id
+        return Result.ok(blog.getId());
+    }
+
+    @Override
+    public Result queryBlogOfFollow(Long lastId, Long offset) {
+        Long userId = UserHolder.getUser().getId();
+
+        String key = FEED_KEY + userId;
+        Set<ZSetOperations.TypedTuple<String>> typedTuples = stringRedisTemplate.opsForZSet()
+                .reverseRangeByScoreWithScores(key, 0, lastId, offset, 2);
+
+        if (typedTuples == null || typedTuples.isEmpty()) {
+            return Result.ok(Collections.emptyList());
+        }
+
+        ArrayList<Long> ids = new ArrayList<>(typedTuples.size());
+        long minTime = 0;
+        int os = 1;
+        for (ZSetOperations.TypedTuple<String> tuple : typedTuples) {
+            ids.add(Long.valueOf(tuple.getValue()));
+
+            long time = tuple.getScore().longValue();
+            if (time == minTime) {
+                ++os;
+            } else {
+                minTime = time;
+                os = 1;
+            }
+        }
+        List<Blog> blogList = listByIds(ids)
+                .stream().sorted((x, y) -> x.getId() < y.getId() ? 1 : 0)
+                .map(map -> BeanUtil.copyProperties(map, Blog.class)).toList();
+
+        for (Blog blog : blogList) {
+            queryBlogUser(blog);
+            isBlogLiked(blog);
+        }
+
+        return Result.ok(blogList);
     }
 
     private void queryBlogUser(Blog blog) {
